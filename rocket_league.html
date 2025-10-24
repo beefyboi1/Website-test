@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rocket League Sideswipe Clone</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        canvas {
+            border: 2px solid #fff;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+        }
+        
+        .score-display {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #fff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        .boost-display {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #ff6b35;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        .boost-bar {
+            width: 200px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .boost-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b35, #f7931e);
+            border-radius: 10px;
+            transition: width 0.1s ease;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 14px;
+            border: 2px solid #fff;
+        }
+        
+        .start-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 3px solid #fff;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            border: 3px solid #fff;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+        }
+        
+        button {
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        h1 {
+            margin: 0 0 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            font-size: 36px;
+        }
+        
+        h2 {
+            margin: 0 0 15px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        .timer {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #fff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="1200" height="800"></canvas>
+        
+        <div class="ui-overlay">
+            <div class="score-display">
+                <div>Blue: <span id="blueScore">0</span></div>
+                <div>Orange: <span id="orangeScore">0</span></div>
+            </div>
+        </div>
+        
+        <div class="timer" id="timer">5:00</div>
+        
+        <div class="controls">
+            <div><strong>Controls:</strong></div>
+            <div>Player 1: WASD - Move | F - Jump/Flip</div>
+            <div>Player 2: Numpad 8456 - Move | SHIFT - Jump/Flip | R - Reset</div>
+        </div>
+        
+        <div class="start-screen" id="startScreen">
+            <h1>🚗⚽ ROCKET LEAGUE SIDESWIPE ⚽🚗</h1>
+            <h2>2D Car Soccer Action!</h2>
+            <p>Score goals by hitting the ball into the opponent's goal!</p>
+            <p>Two player local multiplayer!</p>
+            <p>Jump and flip to hit the ball in the air!</p>
+            <button onclick="startGame()">Start Game</button>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2 id="gameOverText">Game Over!</h2>
+            <p id="winnerText"></p>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game state
+        let gameState = 'start'; // 'start', 'playing', 'paused', 'gameOver'
+        let blueScore = 0;
+        let orangeScore = 0;
+        let gameTime = 300; // 5 minutes in seconds
+        let gameTimer;
+        
+        // Physics constants for Sideswipe-style gameplay
+        const GRAVITY = 0.4;
+        const FRICTION = 0.98;
+        const BOOST_POWER = 0.4;
+        const JUMP_POWER = 10;
+        const FLIP_POWER = 8;
+        const MAX_SPEED = 6;
+        const TURN_SPEED = 0.08;
+        const AIR_CONTROL = 0.3;
+        
+        // Car properties
+        let car1 = {
+            x: 500,
+            y: 400,
+            width: 35,
+            height: 18,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            onGround: false,
+            canJump: true,
+            jumpCooldown: 0,
+            flipCooldown: 0,
+            isFlipping: false,
+            flipAngle: 0,
+            flipDirection: 0,
+            airTime: 0,
+            hasFlipped: false,
+            color: '#3498db'
+        };
+        
+        let car2 = {
+            x: 700,
+            y: 400,
+            width: 35,
+            height: 18,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            onGround: false,
+            canJump: true,
+            jumpCooldown: 0,
+            flipCooldown: 0,
+            isFlipping: false,
+            flipAngle: 0,
+            flipDirection: 0,
+            airTime: 0,
+            hasFlipped: false,
+            color: '#e74c3c'
+        };
+        
+        // Ball properties
+        let ball = {
+            x: 600,
+            y: 300,
+            radius: 12,
+            vx: 0,
+            vy: 0,
+            onGround: false,
+            lastTouch: null
+        };
+        
+        // Arena properties (2D side view like Sideswipe)
+        const ARENA_WIDTH = 1200;
+        const ARENA_HEIGHT = 600;
+        const GOAL_WIDTH = 80;
+        const GOAL_HEIGHT = 120;
+        const GROUND_Y = ARENA_HEIGHT - 50;
+        
+        // Goals (side view)
+        const blueGoal = {
+            x: 0,
+            y: GROUND_Y - GOAL_HEIGHT,
+            width: 30,
+            height: GOAL_HEIGHT
+        };
+        
+        const orangeGoal = {
+            x: ARENA_WIDTH - 30,
+            y: GROUND_Y - GOAL_HEIGHT,
+            width: 30,
+            height: GOAL_HEIGHT
+        };
+        
+        // Camera (follows ball like Sideswipe)
+        let camera = {
+            x: 0,
+            y: 0,
+            targetX: 0,
+            targetY: 0
+        };
+        
+        // Particles for effects
+        let particles = [];
+        
+        // Input handling
+        const keys = {};
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === ' ' && gameState === 'start') {
+                startGame();
+            }
+            
+            if (e.key === 'r' && gameState === 'playing') {
+                resetBall();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+        
+        // Game functions
+        function startGame() {
+            gameState = 'playing';
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            
+            // Start game timer
+            gameTimer = setInterval(() => {
+                gameTime--;
+                updateTimer();
+                if (gameTime <= 0) {
+                    endGame();
+                }
+            }, 1000);
+            
+            gameLoop();
+        }
+        
+        function resetGame() {
+            blueScore = 0;
+            orangeScore = 0;
+            gameTime = 300;
+            car1.x = 500;
+            car1.y = 400;
+            car1.vx = 0;
+            car1.vy = 0;
+            car1.angle = 0;
+            car2.x = 700;
+            car2.y = 400;
+            car2.vx = 0;
+            car2.vy = 0;
+            car2.angle = 0;
+            resetBall();
+            updateScore();
+            updateTimer();
+            startGame();
+        }
+        
+        function endGame() {
+            gameState = 'gameOver';
+            clearInterval(gameTimer);
+            document.getElementById('gameOver').style.display = 'block';
+            
+            if (blueScore > orangeScore) {
+                document.getElementById('gameOverText').textContent = 'Blue Team Wins!';
+                document.getElementById('winnerText').textContent = `Final Score: Blue ${blueScore} - Orange ${orangeScore}`;
+            } else if (orangeScore > blueScore) {
+                document.getElementById('gameOverText').textContent = 'Orange Team Wins!';
+                document.getElementById('winnerText').textContent = `Final Score: Blue ${blueScore} - Orange ${orangeScore}`;
+            } else {
+                document.getElementById('gameOverText').textContent = 'Tie Game!';
+                document.getElementById('winnerText').textContent = `Final Score: Blue ${blueScore} - Orange ${orangeScore}`;
+            }
+        }
+        
+        function updateTimer() {
+            const minutes = Math.floor(gameTime / 60);
+            const seconds = gameTime % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        function updateScore() {
+            document.getElementById('blueScore').textContent = blueScore;
+            document.getElementById('orangeScore').textContent = orangeScore;
+        }
+        
+        
+        function resetBall() {
+            ball.x = ARENA_WIDTH / 2;
+            ball.y = ARENA_HEIGHT / 2;
+            ball.vx = 0;
+            ball.vy = 0;
+        }
+        
+        function updateCar(car, playerNum) {
+            // Handle input based on player
+            let acceleration = 0;
+            let turnDirection = 0;
+            let jumpKey = false;
+            
+            if (playerNum === 1) {
+                // Player 1 controls: WASD + F
+                if (keys['w']) acceleration = 0.25;
+                if (keys['s']) acceleration = -0.15;
+                if (keys['a']) turnDirection = -1;
+                if (keys['d']) turnDirection = 1;
+                if (keys['f']) jumpKey = true;
+            } else {
+                // Player 2 controls: Numpad 8456 + SHIFT
+                if (keys['Numpad8']) acceleration = 0.25;
+                if (keys['Numpad5']) acceleration = -0.15;
+                if (keys['Numpad4']) turnDirection = -1;
+                if (keys['Numpad6']) turnDirection = 1;
+                if (keys['shift']) jumpKey = true;
+            }
+            
+            // Handle jumping and flipping (Sideswipe style)
+            if (jumpKey) {
+                if (car.onGround && car.canJump) {
+                    // First jump
+                    car.vy -= JUMP_POWER;
+                    car.canJump = false;
+                    car.airTime = 0;
+                    car.hasFlipped = false;
+                    createParticles(car.x + car.width/2, car.y + car.height, car.color, 5);
+                } else if (!car.onGround && !car.hasFlipped && car.airTime > 10) {
+                    // Flip in air (Sideswipe mechanic)
+                    car.isFlipping = true;
+                    car.flipCooldown = 60;
+                    car.hasFlipped = true;
+                    
+                    // Determine flip direction based on current input
+                    if (playerNum === 1) {
+                        if (keys['a']) car.flipDirection = -1;
+                        else if (keys['d']) car.flipDirection = 1;
+                        else car.flipDirection = 0;
+                    } else {
+                        if (keys['Numpad4']) car.flipDirection = -1;
+                        else if (keys['Numpad6']) car.flipDirection = 1;
+                        else car.flipDirection = 0;
+                    }
+                    
+                    // Apply flip force
+                    const flipX = Math.cos(car.angle) * FLIP_POWER;
+                    const flipY = Math.sin(car.angle) * FLIP_POWER;
+                    car.vx += flipX;
+                    car.vy += flipY;
+                    
+                    createParticles(car.x + car.width/2, car.y + car.height/2, car.color, 8);
+                }
+            }
+            
+            // Apply acceleration
+            if (acceleration !== 0) {
+                const forwardX = Math.cos(car.angle);
+                const forwardY = Math.sin(car.angle);
+                car.vx += forwardX * acceleration;
+                car.vy += forwardY * acceleration;
+            }
+            
+            // Apply turning (different on ground vs air)
+            if (turnDirection !== 0) {
+                const turnSpeed = car.onGround ? TURN_SPEED : TURN_SPEED * AIR_CONTROL;
+                const speed = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+                if (speed > 0.5) {
+                    car.angle += turnDirection * turnSpeed * speed;
+                }
+            }
+            
+            // Apply friction (less in air)
+            const friction = car.onGround ? FRICTION : 0.995;
+            car.vx *= friction;
+            car.vy *= friction;
+            
+            // Limit speed
+            const speed = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+            if (speed > MAX_SPEED) {
+                car.vx = (car.vx / speed) * MAX_SPEED;
+                car.vy = (car.vy / speed) * MAX_SPEED;
+            }
+            
+            // Update cooldowns
+            if (car.jumpCooldown > 0) car.jumpCooldown--;
+            if (car.flipCooldown > 0) car.flipCooldown--;
+            
+            // Update air time
+            if (!car.onGround) {
+                car.airTime++;
+            } else {
+                car.airTime = 0;
+            }
+            
+            // Update position
+            car.x += car.vx;
+            car.y += car.vy;
+            
+            // Ground collision
+            if (car.y + car.height >= GROUND_Y) {
+                car.y = GROUND_Y - car.height;
+                car.vy = 0;
+                car.onGround = true;
+                car.canJump = true;
+                car.airTime = 0;
+                car.hasFlipped = false;
+            } else {
+                car.vy += GRAVITY;
+                car.onGround = false;
+            }
+            
+            // Wall collisions
+            if (car.x < 0) {
+                car.x = 0;
+                car.vx = -car.vx * 0.6;
+            }
+            if (car.x + car.width > ARENA_WIDTH) {
+                car.x = ARENA_WIDTH - car.width;
+                car.vx = -car.vx * 0.6;
+            }
+            if (car.y < 0) {
+                car.y = 0;
+                car.vy = -car.vy * 0.6;
+            }
+        }
+        
+        function updateBall() {
+            // Apply gravity
+            if (!ball.onGround) {
+                ball.vy += GRAVITY;
+            }
+            
+            // Update position
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+            
+            // Ground collision
+            if (ball.y + ball.radius >= GROUND_Y) {
+                ball.y = GROUND_Y - ball.radius;
+                ball.vy = -ball.vy * 0.6;
+                ball.vx *= 0.85;
+                ball.onGround = true;
+                createParticles(ball.x, ball.y + ball.radius, '#ffffff', 3);
+            } else {
+                ball.onGround = false;
+            }
+            
+            // Wall collisions
+            if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx = -ball.vx * 0.7;
+                createParticles(ball.x - ball.radius, ball.y, '#ffffff', 3);
+            }
+            if (ball.x + ball.radius > ARENA_WIDTH) {
+                ball.x = ARENA_WIDTH - ball.radius;
+                ball.vx = -ball.vx * 0.7;
+                createParticles(ball.x + ball.radius, ball.y, '#ffffff', 3);
+            }
+            if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy = -ball.vy * 0.7;
+                createParticles(ball.x, ball.y - ball.radius, '#ffffff', 3);
+            }
+            
+            // Apply friction
+            ball.vx *= 0.995;
+            ball.vy *= 0.995;
+            
+            // Car-ball collision for both cars
+            const cars = [car1, car2];
+            for (let car of cars) {
+                const dx = ball.x - (car.x + car.width/2);
+                const dy = ball.y - (car.y + car.height/2);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < ball.radius + car.width/2) {
+                    // Calculate collision
+                    const angle = Math.atan2(dy, dx);
+                    const carSpeed = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+                    const force = carSpeed * 0.8;
+                    
+                    // Enhanced collision based on car state
+                    let collisionForce = force;
+                    if (car.isFlipping) {
+                        collisionForce *= 1.5; // Flip hits are stronger
+                        createParticles(ball.x, ball.y, car.color, 10);
+                    } else {
+                        createParticles(ball.x, ball.y, car.color, 5);
+                    }
+                    
+                    ball.vx = Math.cos(angle) * collisionForce;
+                    ball.vy = Math.sin(angle) * collisionForce;
+                    
+                    // Add some upward force for better gameplay
+                    if (ball.vy > -2) ball.vy -= 2;
+                    
+                    // Separate ball from car
+                    const separation = ball.radius + car.width/2 - distance;
+                    ball.x += Math.cos(angle) * separation;
+                    ball.y += Math.sin(angle) * separation;
+                    
+                    ball.lastTouch = car === car1 ? 'car1' : 'car2';
+                }
+            }
+            
+            // Goal collisions (Sideswipe style - side view)
+            if (ball.x - ball.radius < blueGoal.x + blueGoal.width &&
+                ball.y > blueGoal.y && ball.y < blueGoal.y + blueGoal.height) {
+                orangeScore++;
+                updateScore();
+                createParticles(ball.x, ball.y, '#e74c3c', 15);
+                resetBall();
+            }
+            
+            if (ball.x + ball.radius > orangeGoal.x &&
+                ball.y > orangeGoal.y && ball.y < orangeGoal.y + orangeGoal.height) {
+                blueScore++;
+                updateScore();
+                createParticles(ball.x, ball.y, '#3498db', 15);
+                resetBall();
+            }
+        }
+        
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 30,
+                    maxLife: 30,
+                    color: color,
+                    size: Math.random() * 3 + 1
+                });
+            }
+        }
+        
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vx *= 0.98;
+                particle.vy *= 0.98;
+                particle.life--;
+                
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+        
+        function drawArena() {
+            // Clear canvas
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw field background (2D side view like Sideswipe)
+            ctx.fillStyle = '#2d5016';
+            ctx.fillRect(-camera.x, -camera.y, ARENA_WIDTH, ARENA_HEIGHT);
+            
+            // Draw ground
+            ctx.fillStyle = '#3d5a1a';
+            ctx.fillRect(-camera.x, -camera.y + GROUND_Y, ARENA_WIDTH, ARENA_HEIGHT - GROUND_Y);
+            
+            // Draw field lines (side view)
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            
+            // Center line (vertical)
+            ctx.beginPath();
+            ctx.moveTo(-camera.x + ARENA_WIDTH/2, -camera.y + GROUND_Y - 200);
+            ctx.lineTo(-camera.x + ARENA_WIDTH/2, -camera.y + GROUND_Y);
+            ctx.stroke();
+            
+            // Goal areas (side view)
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-camera.x + blueGoal.x, -camera.y + blueGoal.y, blueGoal.width, blueGoal.height);
+            
+            ctx.strokeStyle = '#e74c3c';
+            ctx.strokeRect(-camera.x + orangeGoal.x, -camera.y + orangeGoal.y, orangeGoal.width, orangeGoal.height);
+            
+            // Draw goals with nets
+            ctx.fillStyle = 'rgba(52, 152, 219, 0.2)';
+            ctx.fillRect(-camera.x + blueGoal.x, -camera.y + blueGoal.y, blueGoal.width, blueGoal.height);
+            
+            ctx.fillStyle = 'rgba(231, 76, 60, 0.2)';
+            ctx.fillRect(-camera.x + orangeGoal.x, -camera.y + orangeGoal.y, orangeGoal.width, orangeGoal.height);
+            
+            // Draw goal posts
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            // Blue goal posts
+            ctx.beginPath();
+            ctx.moveTo(-camera.x + blueGoal.x + blueGoal.width, -camera.y + blueGoal.y);
+            ctx.lineTo(-camera.x + blueGoal.x + blueGoal.width, -camera.y + blueGoal.y + blueGoal.height);
+            ctx.stroke();
+            
+            // Orange goal posts
+            ctx.beginPath();
+            ctx.moveTo(-camera.x + orangeGoal.x, -camera.y + orangeGoal.y);
+            ctx.lineTo(-camera.x + orangeGoal.x, -camera.y + orangeGoal.y + orangeGoal.height);
+            ctx.stroke();
+            
+            // Draw crossbar
+            ctx.beginPath();
+            ctx.moveTo(-camera.x + blueGoal.x + blueGoal.width, -camera.y + blueGoal.y);
+            ctx.lineTo(-camera.x + orangeGoal.x, -camera.y + orangeGoal.y);
+            ctx.stroke();
+        }
+        
+        function drawCar(car) {
+            ctx.save();
+            ctx.translate(-camera.x + car.x + car.width/2, -camera.y + car.y + car.height/2);
+            ctx.rotate(car.angle);
+            
+            // Car body (Sideswipe style)
+            const gradient = ctx.createLinearGradient(-car.width/2, -car.height/2, car.width/2, car.height/2);
+            gradient.addColorStop(0, car.color);
+            gradient.addColorStop(0.5, lightenColor(car.color, 20));
+            gradient.addColorStop(1, darkenColor(car.color, 20));
+            ctx.fillStyle = gradient;
+            ctx.fillRect(-car.width/2, -car.height/2, car.width, car.height);
+            
+            // Car details
+            ctx.fillStyle = darkenColor(car.color, 30);
+            ctx.fillRect(-car.width/2 + 3, -car.height/2 + 3, car.width - 6, car.height - 6);
+            
+            // Wheels (side view)
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(-car.width/2 - 3, -car.height/2 - 1, 6, 3);
+            ctx.fillRect(-car.width/2 - 3, car.height/2 - 2, 6, 3);
+            ctx.fillRect(car.width/2 - 3, -car.height/2 - 1, 6, 3);
+            ctx.fillRect(car.width/2 - 3, car.height/2 - 2, 6, 3);
+            
+            // Flip indicator
+            if (car.isFlipping) {
+                ctx.fillStyle = '#f7931e';
+                ctx.fillRect(-car.width/2, -car.height/2 - 5, car.width, 3);
+            }
+            
+            ctx.restore();
+        }
+        
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+        }
+        
+        function darkenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) - amt;
+            const G = (num >> 8 & 0x00FF) - amt;
+            const B = (num & 0x0000FF) - amt;
+            return "#" + (0x1000000 + (R > 255 ? 255 : R < 0 ? 0 : R) * 0x10000 +
+                (G > 255 ? 255 : G < 0 ? 0 : G) * 0x100 +
+                (B > 255 ? 255 : B < 0 ? 0 : B)).toString(16).slice(1);
+        }
+        
+        function drawBall() {
+            // Ball shadow (side view)
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(-camera.x + ball.x, -camera.y + GROUND_Y, ball.radius * 0.8, ball.radius * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Ball (Sideswipe style)
+            const gradient = ctx.createRadialGradient(
+                -camera.x + ball.x - ball.radius * 0.3, 
+                -camera.y + ball.y - ball.radius * 0.3, 
+                0,
+                -camera.x + ball.x, 
+                -camera.y + ball.y, 
+                ball.radius
+            );
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(0.4, '#f39c12');
+            gradient.addColorStop(0.8, '#e67e22');
+            gradient.addColorStop(1, '#d35400');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(-camera.x + ball.x, -camera.y + ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Ball pattern (Sideswipe style)
+            ctx.strokeStyle = '#d35400';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(-camera.x + ball.x, -camera.y + ball.y, ball.radius - 2, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Ball highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.beginPath();
+            ctx.arc(-camera.x + ball.x - ball.radius * 0.3, -camera.y + ball.y - ball.radius * 0.3, ball.radius * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawParticles() {
+            for (const particle of particles) {
+                const alpha = particle.life / particle.maxLife;
+                ctx.fillStyle = particle.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                ctx.beginPath();
+                ctx.arc(-camera.x + particle.x, -camera.y + particle.y, particle.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        function draw() {
+            drawArena();
+            drawCar(car1);
+            drawCar(car2);
+            drawBall();
+            drawParticles();
+        }
+        
+        function gameLoop() {
+            if (gameState === 'playing') {
+                updateCar(car1, 1);
+                updateCar(car2, 2);
+                updateBall();
+                updateParticles();
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        // Initialize game
+        updateScore();
+        updateTimer();
+        draw();
+    </script>
+</body>
+</html>
